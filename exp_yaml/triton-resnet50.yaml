@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triton-resnet50
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: triton-resnet50
+  template:
+    metadata:
+      labels:
+        app: triton-resnet50
+    spec:
+      nodeSelector:
+        gpu: "true"
+        training.sixmac.cn/gpu-available: "true"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/role
+                    operator: In
+                    values: ["node"]
+      containers:
+        - name: triton
+          image: nvcr.io/nvidia/tritonserver:25.03-py3
+          args:
+            - tritonserver
+            - --model-repository=/models
+            - --model-control-mode=explicit
+            - --load-model=resnet50
+            - --allow-http=true
+            - --allow-grpc=true
+            - --allow-metrics=true
+            - --log-verbose=1
+          ports:
+            - name: http
+              containerPort: 8000
+            - name: grpc
+              containerPort: 8001
+            - name: metrics
+              containerPort: 8002
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: model-repo
+              mountPath: /models
+      volumes:
+        - name: model-repo
+          hostPath:
+            path: /sdb/TrainingPlatform/ScheduleTest/triton_model
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: triton-resnet50
+  namespace: default
+spec:
+  selector:
+    app: triton-resnet50
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+    - name: grpc
+      port: 8001
+      targetPort: 8001
+    - name: metrics
+      port: 8002
+      targetPort: 8002
+  type: ClusterIP

@@ -1,0 +1,9 @@
+{
+  "input_size": 1,
+  "hidden_size": 32,
+  "num_layers": 1,
+  "sequence_length": 12,
+  "trained_from_run_id": "20260412_175701",
+  "model_name": "yolov5s",
+  "metrics_csv_path": "storage/runs/20260412_175701/models/yolov5s/metrics.csv"
+}

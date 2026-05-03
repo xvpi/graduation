@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Office temp files
+~$*
+
+# Runtime data (regenerated each experiment)
+**/storage/runs/
+**/storage/metrics.csv
+**/storage/actions.log
+**/storage/state.json
+**/storage/experiment_manifest.csv
+
+# Analysis outputs (regenerated)
+**/analysis_output_*/
+**/storage/comparison_output/
+
+# IDE
+.idea/

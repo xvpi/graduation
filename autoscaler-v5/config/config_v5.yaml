@@ -1,0 +1,147 @@
+app:
+  loop_interval_seconds: 5
+  metrics_history_size: 50
+  run_id: ""
+
+storage:
+  runs_base_dir: "storage/runs"
+
+# ---- 实验策略 ----
+# strategy: static | threshold | moving_average | lstm
+strategy: "lstm"
+
+# 消融实验开关（仅在 strategy 为 moving_average 或 lstm 时生效）
+ablation:
+  multi_signal_enabled: true     # false = 仅用 QPS 信号决策
+  queue_trigger_enabled: true    # false = 关闭队列强触发扩容
+  gpu_budget_enabled: true       # false = 各模型独立扩缩容，无全局预算
+
+global:
+  namespace: "default"
+  total_gpu_budget: 8          # 收缩预算看优先级
+  max_scale_actions_per_loop: 3
+  rebalance_cooldown_seconds: 20
+
+predictor:
+  default_type: "lstm"         # 可改成 moving_average / static / threshold
+  moving_average_window: 3
+
+training:
+  learning_rate: 0.001
+  epochs: 20
+  batch_size: 16
+
+model_defaults:
+  sequence_length: 12
+  hidden_size: 32
+  num_layers: 1
+
+models:
+  - name: "vit"
+    metrics_url: "http://localhost:8002/metrics"  # 修改为新的 URL
+    deployment_name: "triton-vit"
+    priority: 1
+    min_replicas: 1
+    max_replicas: 2
+    qps_per_pod: 8.0
+    thresholds:
+      queue_ms_high: 0.5
+      pending_high: 2
+      gpu_high: 0.50
+      gpu_low: 0.15
+      low_load_qps_per_pod: 1.0
+      low_queue_ms: 0.10
+    predictor:
+      type: "lstm"
+      model_path: "models/vit_lstm.pt"
+
+  - name: "eb7"
+    metrics_url: "http://localhost:8012/metrics"  # 修改为新的 URL
+    deployment_name: "triton-eb7"
+    priority: 2
+    min_replicas: 1
+    max_replicas: 3
+    qps_per_pod: 8.0
+    thresholds:
+      queue_ms_high: 0.5
+      pending_high: 2
+      gpu_high: 0.50
+      gpu_low: 0.15
+      low_load_qps_per_pod: 1.0
+      low_queue_ms: 0.10
+    predictor:
+      type: "lstm"
+      model_path: "models/eb7_lstm.pt"
+
+  - name: "fasterrcnn"
+    metrics_url: "http://localhost:8022/metrics"  # 修改为新的 URL
+    deployment_name: "triton-fasterrcnn"
+    priority: 3
+    min_replicas: 1
+    max_replicas: 4
+    qps_per_pod: 4.0
+    thresholds:
+      queue_ms_high: 1.0
+      pending_high: 2
+      gpu_high: 0.60
+      gpu_low: 0.20
+      low_load_qps_per_pod: 0.5
+      low_queue_ms: 0.20
+    predictor:
+      type: "lstm"
+      model_path: "models/fasterrcnn_lstm.pt"
+
+  # - name: "resnet50"
+  #   metrics_url: "http://localhost:8002/metrics"
+  #   deployment_name: "triton-resnet50"
+  #   priority: 1
+  #   min_replicas: 1
+  #   max_replicas: 2
+  #   qps_per_pod: 8.0
+  #   thresholds:
+  #     queue_ms_high: 0.5
+  #     pending_high: 2
+  #     gpu_high: 0.50
+  #     gpu_low: 0.15
+  #     low_load_qps_per_pod: 1.0
+  #     low_queue_ms: 0.10
+  #   predictor:
+  #     type: "lstm"
+  #     model_path: "models/resnet50_lstm.pt"
+
+  # - name: "yolov5s"
+  #   metrics_url: "http://localhost:8012/metrics"
+  #   deployment_name: "triton-yolov5s"
+  #   priority: 3
+  #   min_replicas: 1
+  #   max_replicas: 4
+  #   qps_per_pod: 4.0
+  #   thresholds:
+  #     queue_ms_high: 1.0
+  #     pending_high: 2
+  #     gpu_high: 0.60
+  #     gpu_low: 0.20
+  #     low_load_qps_per_pod: 0.5
+  #     low_queue_ms: 0.20
+  #   predictor:
+  #     type: "lstm"   
+  #     model_path: "models/yolov5s_lstm.pt"
+
+  # - name: "unet"
+  #   metrics_url: "http://localhost:8022/metrics"
+  #   deployment_name: "triton-unet"
+  #   priority: 2
+  #   min_replicas: 1
+  #   max_replicas: 3
+  #   qps_per_pod: 3.0
+  #   thresholds:
+  #     queue_ms_high: 1.0
+  #     pending_high: 2
+  #     gpu_high: 0.60
+  #     gpu_low: 0.20
+  #     low_load_qps_per_pod: 0.5
+  #     low_queue_ms: 0.20
+  #   predictor:
+  #     # type: "moving_average"
+  #     type: "lstm"
+  #     model_path: "models/unet_lstm.pt"

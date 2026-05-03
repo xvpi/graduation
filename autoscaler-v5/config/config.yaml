@@ -1,0 +1,54 @@
+app:
+  loop_interval_seconds: 5
+  metrics_history_size: 50
+  run_id: ""   # 可留空，程序自动生成
+
+triton:
+  metrics_url: "http://localhost:8002/metrics"
+  model_name: "resnet50"
+
+scaling:
+  namespace: "default"
+  deployment_name: "triton-resnet50"
+  min_replicas: 1
+  max_replicas: 3
+  safe_capacity_per_pod: 2.0
+  safety_factor: 0.7
+  cooldown_seconds: 60
+  scale_in_consecutive_low_windows: 3
+# scaling:
+#   namespace: "default"
+#   deployment_name: "triton-resnet50"
+#   min_replicas: 1
+#   max_replicas: 1
+#   safe_capacity_per_pod: 1000.0
+#   safety_factor: 1.0
+#   cooldown_seconds: 60
+#   scale_in_consecutive_low_windows: 3
+
+storage:
+  runs_base_dir: "storage/runs"
+
+predictor:
+  type: "lstm"
+  moving_average_window: 3
+
+model:
+  model_path: "models/resnet50_lstm.pt"
+  sequence_length: 12
+  hidden_size: 32
+  num_layers: 1
+
+training:
+  learning_rate: 0.001
+  epochs: 20
+  batch_size: 16
+  
+capacity:
+  qps_per_pod: 5.0
+
+thresholds:
+  queue_ms_high: 1.0
+  pending_high: 2
+  gpu_high: 0.7
+  gpu_low: 0.2
